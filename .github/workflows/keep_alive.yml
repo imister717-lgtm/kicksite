@@ -1,0 +1,14 @@
+name: Keep Supabase Alive
+on:
+  schedule:
+    - cron: '0 9 * * 1,4'
+  workflow_dispatch:
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping Supabase database
+        run: |
+          curl -s -f "https://fdlsnzejgdknnkrdlivx.supabase.co/rest/v1/profiles?select=id&limit=1" \
+            -H "apikey: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZkbHNuemVqZ2Rrbm5rcmRsaXZ4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY1NjM1NjIsImV4cCI6MjExMjEzOTU2Mn0.fFyItXIT8SBkEHUR1lk4DSuoahBVcOzoHfio5EVEddI" \
+            -H "Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZkbHNuemVqZ2Rrbm5rcmRsaXZ4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY1NjM1NjIsImV4cCI6MjExMjEzOTU2Mn0.fFyItXIT8SBkEHUR1lk4DSuoahBVcOzoHfio5EVEddI"
