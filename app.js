@@ -72,14 +72,15 @@ const range = (q, col, y) => (y ? q.gte(col, `${y}-09-01`).lte(col, `${+y + 1}-0
 const V = {
   async home() {
     const { data: news } = await sb.from('news').select('*').order('created_at', { ascending: false }).limit(2), p = PROF
-    return `<section class="hero">${p.photo ? `<img class="ph" src="${esc(pu(p.photo))}" alt="Фото">` : `<div class="ph" aria-hidden="true">${esc(p.name.split(' ').slice(0, 2).map((w) => w[0]).join(''))}</div>`}
+    const ed = me.role === 'teacher' ? ' data-act="chph" title="Нажмите, чтобы изменить или удалить фото" style="cursor:pointer"' : ''
+    return `<section class="hero">${p.photo ? `<img class="ph"${ed} src="${esc(pu(p.photo))}" alt="Фото">` : `<div class="ph"${ed} aria-hidden="true">${esc(p.name.split(' ').slice(0, 2).map((w) => w[0]).join(''))}</div>`}
 <div><h1>${esc(p.name)}</h1><p style="font-size:18px;margin:0 0 6px">${esc(p.position)}</p><p style="margin:0 0 12px;opacity:.9">${esc(p.college)}</p><p style="max-width:60ch;white-space:pre-line">${esc(p.bio)}</p>
 <p>${p.email ? `<a href="mailto:${esc(p.email)}">${esc(p.email)}</a> · ` : ''}${esc(p.phone)} ${esc(p.city)}</p></div></section>
 <h2 style="margin-top:22px">Новости</h2><div class="grid">${(news || []).map((n) => `<div class="card"><h3>${esc(n.title)}</h3><p>${esc(n.body)}</p><span class="mut">${n.created_at.slice(0, 10)}</span></div>`).join('') || '<p class="mut">Новостей пока нет.</p>'}</div>`
   },
   async about() {
     const p = PROF
-    return crumbs('Обо мне') + `<h2>Обо мне</h2><p style="white-space:pre-line;max-width:70ch">${esc(p.bio)}</p><div class="grid">${[['Образование', 'education'], ['Стаж', 'exp'], ['Повышение квалификации', 'courses'], ['Награды', 'awards']].map(([t, k]) => `<div class="card"><h3>${t}</h3><p style="white-space:pre-line">${esc(p[k]) || '<span class="mut">Не заполнено</span>'}</p></div>`).join('')}</div>`
+    return crumbs('Обо мне') + `<div class="row" style="justify-content:space-between;margin-bottom:10px"><div><h2 style="margin:0">${esc(p.name)}</h2><div class="mut">${esc(p.position)} · ${esc(p.college)}</div></div><button class="btn g s noprint" data-act="print">Сохранить в PDF / Печать</button></div><p style="white-space:pre-line;max-width:70ch">${esc(p.bio)}</p><div class="grid">${[['Образование', 'education'], ['Стаж', 'exp'], ['Повышение квалификации', 'courses'], ['Награды', 'awards']].map(([t, k]) => `<div class="card"><h3>${t}</h3><p style="white-space:pre-line">${esc(p[k]) || '<span class="mut">Не заполнено</span>'}</p></div>`).join('')}</div>`
   },
   async subjects() {
     const [{ data: s }, { data: m }] = await Promise.all([sb.from('subjects').select('*').order('name'), sb.from('materials').select('subject_id')])
@@ -105,7 +106,7 @@ const V = {
       range(sb.from('achievements').select('*').eq('student_id', id).order('achieved_on', { ascending: false }), 'achieved_on', y)])
     return crumbs('<a href="#students">Студенты</a>', esc(s.full_name)) + `<div class="row">${av(s, 'l')}<div style="flex:1"><h2 style="margin:0">${esc(s.full_name)}</h2><div class="mut">${esc(s.group_name)} · ${esc(s.specialty)}</div></div>
 <form data-filter="student/${id}" class="row noprint"><select name="year">${yearOpts().replace(`value="${y}"`, `value="${y}" selected`)}</select></form><button class="btn g s noprint" data-act="print">Портфолио в PDF</button></div>
-<h3 style="margin-top:18px">Достижения</h3>${(a || []).map((x) => `<div class="m"><div><b>${esc(x.title)}</b><div class="mut">${esc(x.kind)} · ${esc(x.level)} · ${x.achieved_on}</div></div></div>`).join('') || '<p class="mut">Нет записей.</p>'}
+<h3 style="margin-top:18px">Достижения</h3>${(a || []).map((x) => `<div class="m"><div style="flex:1"><b>${esc(x.title)}</b><div class="mut">${esc(x.kind)} · ${esc(x.level)} · ${x.achieved_on}</div></div>${x.url ? `<a class="btn g s noprint" href="${esc(x.url)}" target="_blank" rel="noopener">Ссылка</a>` : ''}${x.file_path ? `<button class="btn g s noprint" data-act="dlach" data-path="${esc(x.file_path)}">Файл</button>` : ''}</div>`).join('') || '<p class="mut">Нет записей.</p>'}
 <h3 style="margin-top:18px">Документы</h3>${(m || []).map((x) => mrow(x)).join('') || '<p class="mut">Документов нет.</p>'}`
   },
   async materials() {
@@ -129,7 +130,7 @@ const V = {
     const { data } = await q
     return crumbs('Достижения') + `<h2>Достижения преподавателя</h2><form data-filter="achievements" class="f noprint"><select name="year">${yearOpts().replace(`value="${p.get('year')}"`, `value="${p.get('year')}" selected`)}</select>
 <select name="kind">${opts(KINDS.map((k) => [k, k]), p.get('kind'), 'Все виды')}</select><select name="level">${opts(LEVELS.map((k) => [k, k]), p.get('level'), 'Все уровни')}</select></form>
-${(data || []).map((a) => `<div class="card"><b>${esc(a.title)}</b><div class="mut">${esc(a.kind)} · ${esc(a.level)} · ${a.achieved_on}</div>${a.description ? `<p>${esc(a.description)}</p>` : ''}</div>`).join('') || '<p class="mut">Записей нет.</p>'}`
+${(data || []).map((a) => `<div class="card"><div class="row" style="justify-content:space-between"><div><b>${esc(a.title)}</b><div class="mut">${esc(a.kind)} · ${esc(a.level)} · ${a.achieved_on}</div></div><div class="row noprint">${a.url ? `<a class="btn g s" href="${esc(a.url)}" target="_blank" rel="noopener">Открыть ссылку</a>` : ''}${a.file_path ? `<button class="btn g s" data-act="dlach" data-path="${esc(a.file_path)}">Скачать файл</button>` : ''}</div></div>${a.description ? `<p>${esc(a.description)}</p>` : ''}</div>`).join('') || '<p class="mut">Записей нет.</p>'}`
   },
   async news() {
     const { data } = await sb.from('news').select('*').order('created_at', { ascending: false })
@@ -159,8 +160,8 @@ ${(data || []).map((a) => `<div class="card"><b>${esc(a.title)}</b><div class="m
 <form data-f="profile" class="card"><h3>Мои данные</h3><div class="f">${[['name', 'ФИО'], ['position', 'Должность'], ['college', 'Учреждение'], ['email', 'Email'], ['phone', 'Телефон'], ['city', 'Город / адрес']].map(([k, l]) => `<label>${l}<input name="${k}" value="${esc(P[k])}"></label>`).join('')}</div>
 <div class="f">${[['bio', 'Краткая биография'], ['education', 'Образование'], ['exp', 'Стаж'], ['courses', 'Повышение квалификации'], ['awards', 'Награды']].map(([k, l]) => `<label>${l}<textarea name="${k}" rows="3">${esc(P[k])}</textarea></label>`).join('')}<label>Фото (JPG/PNG до 5 МБ)<input type="file" id="tph" accept="image/jpeg,image/png"></label></div><button class="btn">Сохранить данные</button></form>
 <form data-f="link" class="card"><h3>Добавить ссылку</h3><div class="f"><input name="url" type="url" placeholder="https://…" required><input name="title" placeholder="Название (необязательно)"><select name="subject">${opts(D.subjects.map((s) => [s.id, s.name]), '', 'Дисциплина')}</select><input name="tags" placeholder="Теги"></div><button class="btn">Добавить</button></form>
-<form data-f="ach" class="card"><h3>Достижения</h3><div class="f"><input name="title" class="w" placeholder="Название (грамота, публикация, открытый урок…)" required><input name="date" type="date" value="${today()}" required><select name="kind">${opts(KINDS.map((k) => [k, k]))}</select><select name="level">${opts(LEVELS.map((k) => [k, k]))}</select><select name="student">${opts(act.map((s) => [s.id, s.full_name]), '', 'Моё достижение')}</select><input name="desc" class="w" placeholder="Описание (необязательно)"></div><button class="btn">Добавить достижение</button>
-${(ac || []).map((a) => `<div class="row" style="justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line)"><span>${a.achieved_on} · ${esc(a.title)} <span class="mut">(${esc(a.kind)}, ${esc(a.level)}${a.students ? ' · ' + esc(a.students.full_name) : ''})</span></span><button type="button" class="btn g s d" data-act="delach" data-id="${a.id}">Удалить</button></div>`).join('')}</form>
+<form data-f="ach" class="card"><h3>Достижения</h3><div class="f"><input name="title" class="w" placeholder="Название (грамота, публикация, открытый урок…)" required><input name="date" type="date" value="${today()}" required><select name="kind">${opts(KINDS.map((k) => [k, k]))}</select><select name="level">${opts(LEVELS.map((k) => [k, k]))}</select><select name="student">${opts(act.map((s) => [s.id, s.full_name]), '', 'Моё достижение')}</select><input name="url" type="url" placeholder="Ссылка (необязательно)"><label>Файл / архив ZIP (до 50 МБ)<input type="file" name="file"></label><input name="desc" class="w" placeholder="Описание (необязательно)"></div><button class="btn">Добавить достижение</button>
+${(ac || []).map((a) => `<div class="row" style="justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line)"><span>${a.achieved_on} · ${esc(a.title)} <span class="mut">(${esc(a.kind)}, ${esc(a.level)}${a.students ? ' · ' + esc(a.students.full_name) : ''})</span>${a.url ? ` · <a href="${esc(a.url)}" target="_blank" rel="noopener">Ссылка</a>` : ''}${a.file_path ? ` · <a href="#" data-act="dlach" data-path="${esc(a.file_path)}">Файл</a>` : ''}</span><button type="button" class="btn g s d" data-act="delach" data-id="${a.id}">Удалить</button></div>`).join('')}</form>
 <div class="card"><h3>Мои материалы (${m?.length || 0})</h3>${(m || []).map((x) => mrow(x, `<div class="row" style="margin-top:6px"><button class="btn g s" data-act="ren" data-id="${x.id}">Переименовать</button><button class="btn g s" data-act="vis" data-id="${x.id}">${x.is_public ? 'Скрыть от посетителей' : 'Показать посетителям'}</button><button class="btn g s d" data-act="delm" data-id="${x.id}">Удалить</button></div>`)).join('')}</div>
 <div class="grid"><div class="card"><h3>Студенты</h3>${D.students.map((s) => `<div class="row" style="padding:4px 0">${av(s)}<span style="flex:1">${esc(s.full_name)} ${s.archived ? '(архив)' : ''}</span><label class="btn g s">Фото<input type="file" hidden accept="image/jpeg,image/png" data-sph="${s.id}"></label><button class="btn g s" data-act="arch" data-id="${s.id}" data-v="${s.archived}">${s.archived ? 'Вернуть' : 'В архив'}</button></div>`).join('')}
 <form data-f="student" class="f"><input name="name" placeholder="ФИО" required><input name="group" placeholder="Группа"><input name="spec" placeholder="Специальность"><button class="btn">Добавить студента</button></form></div>
@@ -233,10 +234,36 @@ async function doUp() {
 
 // ---------- действия (кнопки) ----------
 const A = {
+  async chph() {
+    if (PROF.photo && confirm('Нажмите «ОК», чтобы удалить текущее фото, или «Отмена», чтобы выбрать новое.')) {
+      await sb.storage.from('photos').remove([PROF.photo])
+      PROF = { ...PROF, photo: '' }
+      await sb.from('site_profile').upsert({ id: 1, data: PROF })
+      await log('Удалено фото'); route(); return
+    }
+    const i = document.createElement('input')
+    i.type = 'file'; i.accept = 'image/jpeg,image/png'
+    i.onchange = async () => {
+      const f = i.files[0]; if (!f) return
+      if (!/^image\/(jpeg|png)$/.test(f.type) || f.size > 5 * 1024 * 1024) return toast('Нужен JPG или PNG до 5 МБ')
+      if (PROF.photo) await sb.storage.from('photos').remove([PROF.photo])
+      const path = `teacher-${crypto.randomUUID()}.${f.type === 'image/png' ? 'png' : 'jpg'}`
+      const up = await sb.storage.from('photos').upload(path, f, { contentType: f.type })
+      if (up.error) return toast(up.error.message)
+      PROF = { ...PROF, photo: path }
+      await sb.from('site_profile').upsert({ id: 1, data: PROF })
+      await log('Обновлено фото'); route()
+    }
+    i.click()
+  },
   async dl(t) {
     const { data: m } = await sb.from('materials').select('url,file_path').eq('id', t.dataset.id).single()
     if (m.url) return window.open(m.url, '_blank', 'noopener')
     const { data, error } = await sb.storage.from('materials').createSignedUrl(m.file_path, 60, { download: true })
+    error ? toast('Нет доступа к файлу') : (location.href = data.signedUrl)
+  },
+  async dlach(t) {
+    const { data, error } = await sb.storage.from('materials').createSignedUrl(t.dataset.path, 60, { download: true })
     error ? toast('Нет доступа к файлу') : (location.href = data.signedUrl)
   },
   print: () => window.print(),
@@ -259,7 +286,7 @@ const A = {
   async ren(t) { const n = prompt('Новое название'); if (!n) return; await sb.from('materials').update({ title: n }).eq('id', t.dataset.id); await log('Переименован: ' + n); route() },
   async vis(t) { const { data: m } = await sb.from('materials').select('is_public').eq('id', t.dataset.id).single(); await sb.from('materials').update({ is_public: !m.is_public }).eq('id', t.dataset.id); route() },
   async arch(t) { const to = t.dataset.v !== 'true'; await sb.from('students').update({ archived: to, archived_at: to ? new Date().toISOString() : null }).eq('id', t.dataset.id); await log(to ? 'Студент в архив' : 'Студент из архива'); route() },
-  async delach(t) { await sb.from('achievements').delete().eq('id', t.dataset.id); route() },
+  async delach(t) { const { data } = await sb.from('achievements').select('file_path').eq('id', t.dataset.id).single(); if (data?.file_path) await sb.storage.from('materials').remove([data.file_path]); await sb.from('achievements').delete().eq('id', t.dataset.id); route() },
   async deln(t) { await sb.from('news').delete().eq('id', t.dataset.id); route() },
   async exp(t) {
     const { kind, from, to } = t.dataset
@@ -293,7 +320,17 @@ const F = {
   },
   async link(d) { let h; try { h = new URL(d.get('url')).hostname } catch { return toast('Некорректная ссылка') }
     await sb.from('materials').insert({ title: d.get('title') || h, type: 'link', url: d.get('url'), subject_id: d.get('subject') || null, tags: tagsOf(d.get('tags')), is_public: true, uploaded_by: me.name }); await log('Добавлена ссылка: ' + h); route() },
-  async ach(d) { const s = d.get('student') || null; await sb.from('achievements').insert({ title: d.get('title'), kind: d.get('kind'), level: d.get('level'), achieved_on: d.get('date'), description: d.get('desc') || '', student_id: s, is_public: !s }); await log('Достижение: ' + d.get('title')); route() },
+  async ach(d) {
+    const s = d.get('student') || null, f = d.get('file'); let file_path = null
+    if (f && f.size > 0) {
+      if (f.size > MAX) return toast('Файл больше 50 МБ')
+      file_path = `ach-${new Date().toISOString().slice(0, 7)}/${crypto.randomUUID()}.${f.name.split('.').pop().toLowerCase()}`
+      const up = await sb.storage.from('materials').upload(file_path, f, { contentType: f.type || undefined })
+      if (up.error) return toast(up.error.message)
+    }
+    await sb.from('achievements').insert({ title: d.get('title'), kind: d.get('kind'), level: d.get('level'), achieved_on: d.get('date'), description: d.get('desc') || '', url: d.get('url') || null, file_path, student_id: s, is_public: !s })
+    await log('Достижение: ' + d.get('title')); route()
+  },
   async student(d) { await sb.from('students').insert({ full_name: d.get('name'), group_name: d.get('group'), specialty: d.get('spec') }); await log('Новый студент: ' + d.get('name')); route() },
   async subject(d) { await sb.from('subjects').insert({ name: d.get('name'), description: d.get('desc') }); route() },
   async news(d) { await sb.from('news').insert({ title: d.get('title'), body: d.get('body') }); await log('Новость: ' + d.get('title')); route() },
